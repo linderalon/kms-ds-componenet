@@ -1,0 +1,331 @@
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<div class="kms-ds-homepage-component kms-atw">
+  <style>
+    /*
+    ╔══════════════════════════════════════════════════════════════════════╗
+    ║       ALON TESTING WATERS — CONFIGURATION GUIDE                    ║
+    ╠══════════════════════════════════════════════════════════════════════╣
+    ║  WHAT THIS IS:                                                       ║
+    ║  A row of portrait images collapsed to thin slivers. Clicking one   ║
+    ║  expands it to full width while the others collapse, revealing a    ║
+    ║  title and description with a dark gradient overlay behind the text.║
+    ║                                                                      ║
+    ║  QUICK REFERENCE — what to edit and where:                          ║
+    ║  • Section background color → background: #f0ebe3  (line ~52)       ║
+    ║  • Accordion height         → height: 560px  in .atw-accordion      ║
+    ║  Per panel (each <button class="atw-panel">):                        ║
+    ║  • Panel image              → src="..." on <img class="atw-img">    ║
+    ║  • Vertical collapsed label → text in <span class="atw-label">      ║
+    ║  • Expanded title           → text in <h3 class="atw-title">        ║
+    ║  • Expanded description     → text in <p class="atw-desc-text">     ║
+    ║  • ADD a panel              → copy any <button class="atw-panel">   ║
+    ║                                block and paste before </div>         ║
+    ║  • REMOVE a panel           → delete that <button> block            ║
+    ╚══════════════════════════════════════════════════════════════════════╝
+    */
+
+    .kms-atw *, .kms-atw *::before, .kms-atw *::after {
+      box-sizing: border-box; margin: 0; padding: 0;
+    }
+
+    .kms-atw {
+      width: 100%;
+      background: #f0ebe3; /* ← section background color */
+      padding: 64px 0 72px;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: #1a1a1a;
+    }
+
+    .kms-atw .atw-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 clamp(20px, 5vw, 64px);
+    }
+
+    /* ── Accordion ── */
+    .kms-atw .atw-accordion {
+      display: flex;
+      gap: 8px;
+      height: 560px; /* ← change to adjust overall accordion height */
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    /* ── Individual panel ── */
+    .kms-atw .atw-panel {
+      position: relative;
+      flex: 0.6; /* ← collapsed width ratio; increase for wider slivers */
+      min-width: 44px; /* a11y: minimum touch target */
+      overflow: hidden;
+      border-radius: 12px;
+      cursor: pointer;
+      border: none;
+      padding: 0;
+      background: #2a3540;
+      transition: flex 0.65s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+
+    .kms-atw .atw-panel[data-active="true"] {
+      flex: 5; /* ← expanded width ratio; increase for more dramatic spread */
+    }
+
+    .kms-atw .atw-panel:focus-visible {
+      outline: 3px solid #006EFA;
+      outline-offset: 2px;
+      z-index: 10;
+    }
+
+    /* ── Panel photo ── */
+    .kms-atw .atw-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+      transition: transform 0.65s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+
+    .kms-atw .atw-panel[data-active="true"] .atw-img {
+      transform: scale(1.04);
+    }
+
+    /* Gradient overlay — deepens on expand to back the text */
+    .kms-atw .atw-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: linear-gradient(
+        to top,
+        rgba(0, 0, 0, 0.80) 0%,
+        rgba(0, 0, 0, 0.28) 35%,
+        transparent 65%
+      );
+      transition: background 0.45s ease;
+    }
+
+    .kms-atw .atw-panel[data-active="true"] .atw-overlay {
+      background: linear-gradient(
+        to top,
+        rgba(0, 0, 0, 0.92) 0%,
+        rgba(0, 0, 0, 0.55) 40%,
+        rgba(0, 0, 0, 0.15) 70%,
+        transparent 100%
+      );
+    }
+
+    /* ── Vertical label — visible when collapsed, hides on expand ── */
+    .kms-atw .atw-label {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(90deg);
+      white-space: nowrap;
+      z-index: 2;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.88);
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .kms-atw .atw-panel[data-active="true"] .atw-label {
+      opacity: 0;
+    }
+
+    /* ── Expanded content — fades in with slight upward motion ── */
+    .kms-atw .atw-content {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 2;
+      padding: clamp(20px, 3vw, 36px);
+      text-align: left;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.35s ease 0.25s, transform 0.35s ease 0.25s;
+      pointer-events: none;
+    }
+
+    .kms-atw .atw-panel[data-active="true"] .atw-content {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .kms-atw .atw-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(22px, 2.8vw, 40px);
+      font-weight: 600;
+      line-height: 1.15;
+      color: #fff;
+      letter-spacing: -0.01em;
+      margin-bottom: 10px;
+    }
+
+    .kms-atw .atw-desc-text {
+      font-size: clamp(12px, 1.2vw, 15px);
+      font-weight: 300;
+      line-height: 1.65;
+      color: rgba(255, 255, 255, 0.88);
+      max-width: 440px;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 960px) {
+      .kms-atw .atw-accordion { height: 440px; }
+      .kms-atw .atw-header { grid-template-columns: 1fr; gap: 16px; margin-bottom: 28px; }
+      .kms-atw .atw-link { align-self: flex-start; }
+    }
+
+    @media (max-width: 600px) {
+      .kms-atw .atw-accordion {
+        flex-direction: column;
+        height: auto;
+        gap: 6px;
+      }
+      .kms-atw .atw-panel {
+        flex: none;
+        height: 56px; /* collapsed height on mobile */
+        width: 100%;
+        border-radius: 8px;
+        transition: height 0.55s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      }
+      .kms-atw .atw-panel[data-active="true"] {
+        flex: none;
+        height: 320px;
+      }
+      .kms-atw .atw-label {
+        top: 50%;
+        left: 24px;
+        transform: translateY(-50%);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .kms-atw { padding: 48px 0 56px; }
+      .kms-atw .atw-panel[data-active="true"] { height: 280px; }
+    }
+
+    @media (hover: none) {
+      .kms-atw .atw-panel[data-active="true"] .atw-img { transform: none; }
+    }
+
+    /* Respects user's motion preference */
+    @media (prefers-reduced-motion: reduce) {
+      .kms-atw * {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+
+  <div class="atw-inner">
+
+    <!-- Accordion -->
+    <div class="atw-accordion">
+
+      <button class="atw-panel" data-active="false" aria-expanded="false" aria-label="The Listing Strategy">
+        <img class="atw-img"
+             src="https://cfvod.kaltura.com/p/6518122/sp/651812200/thumbnail/entry_id/1_lj09hvzp/version/100011/width/1200"
+             alt="Agent presenting a listing strategy" />
+        <div class="atw-overlay" aria-hidden="true"></div>
+        <span class="atw-label" aria-hidden="true">Listing Strategy</span>
+        <div class="atw-content">
+          <h3 class="atw-title">The Listing Strategy</h3>
+          <p class="atw-desc-text">Master the art of pricing, positioning, and presenting any home — with tools and data that make your pitch impossible to turn down.</p>
+        </div>
+      </button>
+
+      <button class="atw-panel" data-active="false" aria-expanded="false" aria-label="Sphere of Influence">
+        <img class="atw-img"
+             src="https://cfvod.kaltura.com/p/6518122/sp/651812200/thumbnail/entry_id/1_ir5hna4a/version/100011/width/1200"
+             alt="Agent connecting with their sphere of influence" />
+        <div class="atw-overlay" aria-hidden="true"></div>
+        <span class="atw-label" aria-hidden="true">Sphere of Influence</span>
+        <div class="atw-content">
+          <h3 class="atw-title">Sphere of Influence</h3>
+          <p class="atw-desc-text">Your next deal is already in your network. Learn how to activate referrals and build a pipeline that runs on relationships, not cold outreach.</p>
+        </div>
+      </button>
+
+      <button class="atw-panel" data-active="false" aria-expanded="false" aria-label="Building Trust">
+        <img class="atw-img"
+             src="https://cfvod.kaltura.com/p/6518122/sp/651812200/thumbnail/entry_id/1_2smqbevb/version/100011/width/1200"
+             alt="Agent building rapport and trust with clients" />
+        <div class="atw-overlay" aria-hidden="true"></div>
+        <span class="atw-label" aria-hidden="true">Building Trust</span>
+        <div class="atw-content">
+          <h3 class="atw-title">Building Trust</h3>
+          <p class="atw-desc-text">Clients don't hire agents — they hire people they trust. Learn the rapport-building frameworks that turn first meetings into long-term relationships.</p>
+        </div>
+      </button>
+
+      <button class="atw-panel" data-active="false" aria-expanded="false" aria-label="Win the Room">
+        <img class="atw-img"
+             src="https://cfvod.kaltura.com/p/6518122/sp/651812200/thumbnail/entry_id/1_7wpod8vm/version/100011/width/1200"
+             alt="Agent winning a listing presentation" />
+        <div class="atw-overlay" aria-hidden="true"></div>
+        <span class="atw-label" aria-hidden="true">Win the Room</span>
+        <div class="atw-content">
+          <h3 class="atw-title">Win the Room</h3>
+          <p class="atw-desc-text">Every listing presentation is a performance. Walk in prepared, confident, and with a strategy that leaves no room for a competitor to win.</p>
+        </div>
+      </button>
+
+      <button class="atw-panel" data-active="false" aria-expanded="false" aria-label="Client for Life">
+        <img class="atw-img"
+             src="https://cfvod.kaltura.com/p/6518122/sp/651812200/thumbnail/entry_id/1_m7lkhmss/version/100011/width/1200"
+             alt="Agent maintaining long-term client relationships" />
+        <div class="atw-overlay" aria-hidden="true"></div>
+        <span class="atw-label" aria-hidden="true">Client for Life</span>
+        <div class="atw-content">
+          <h3 class="atw-title">Client for Life</h3>
+          <p class="atw-desc-text">The close is not the end — it's the beginning. Discover the post-closing rituals that turn one transaction into a lifetime of referrals.</p>
+        </div>
+      </button>
+
+    </div>
+
+  </div>
+
+  <script>
+  (function () {
+    var root = document.currentScript
+      ? document.currentScript.closest('.kms-atw')
+      : document.querySelector('.kms-atw');
+    if (!root) return;
+
+    var panels = Array.from(root.querySelectorAll('.atw-panel'));
+
+    function activate(panel) {
+      var isActive = panel.getAttribute('data-active') === 'true';
+
+      /* collapse all */
+      panels.forEach(function (p) {
+        p.setAttribute('data-active', 'false');
+        p.setAttribute('aria-expanded', 'false');
+      });
+
+      /* expand clicked panel; toggle off if already active */
+      if (!isActive) {
+        panel.setAttribute('data-active', 'true');
+        panel.setAttribute('aria-expanded', 'true');
+      }
+    }
+
+    panels.forEach(function (panel) {
+      panel.addEventListener('click', function () { activate(panel); });
+    });
+
+    /* open first panel on load */
+    if (panels.length) activate(panels[0]);
+  })();
+  </script>
+
+</div>

@@ -317,7 +317,7 @@ padding: 4px 12px; font-size: 13px; color: #333333;
 
 ---
 
-### Standard header block — use in every component
+### Standard header block — use only when the request includes section-level text content
 ```html
 <div class="[prefix]-header">
   <div>
@@ -340,6 +340,8 @@ padding: 4px 12px; font-size: 13px; color: #333333;
   margin-bottom: 40px;
 }
 ```
+
+**Only include this block if the user's request mentions a title, headline, description, eyebrow, or header. If the request is purely visual (images, cards, media) with no mention of text content — skip the header entirely. Do not add it by default.**
 
 ---
 
