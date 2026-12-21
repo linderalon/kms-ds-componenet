@@ -78,12 +78,44 @@ Dropdowns, tooltips, modals, flyouts — anything that visually escapes the comp
 ```
 
 ### 8. No inline styles on the root element
-All visual properties go in the `<style>` block. The root `<div>` may only carry class names.
+All visual properties go in the `<style>` block. The root `<div>` may only carry class names. (The optional theme-sync script in rule 14 may set `--kms-*` custom properties on the root at runtime; that is the only exception.)
 
 ### 9. CSS comment style
 - Section markers: `/* ── Section name ── */`
 - Inline hints only where non-obvious: `/* ← change this to adjust X */`
 - No HTML comments except landmark tags: `<!-- Header -->`, `<!-- Cards -->`
+
+### 10. Never hard-code a font
+- No `Lato`, Inter, Cormorant, Google Fonts `<link>`, `@import` or `@font-face`. No named font in any `font-family:`.
+- The root uses `font-family: inherit;` so the component picks up the KMS theme font set on `<body>`.
+- Reset KMS's legacy Lato rule inside the component (always include, right after the box-sizing reset):
+  ```css
+  .kms-[prefix] :is(h1,h2,h3,h4,h5,h6,button,input,select,textarea) { font-family: inherit; }
+  ```
+
+### 11. Never use the `font:` shorthand
+`inherit` (or a variable holding it) is invalid inside `font:`, and the browser drops the whole declaration. Always write `font-size`, `font-weight` and `line-height` as separate properties.
+
+### 12. Typography and text colors come from `--kms-*` variables
+Define the `--kms-*` tokens on the component root (defaults in "Typography — inherit from KMS" below) and use them only through the fixed role classes:
+
+| Role class | Use for | Tokens |
+|---|---|---|
+| `[prefix]-title` | Section title (same as native "Recently Added") | h3 |
+| `[prefix]-description` | Section / card description | body (or body2 for small text) |
+| `[prefix]-card-title` | Card title | h5 |
+| `[prefix]-btn` | Primary button | btn + primary + radius |
+| `[prefix]-link` | Underlined text link, like "See All" | btn |
+
+- Section titles use the **h3** role, never a larger custom size. A hero title is the only place the **h1** tokens are used.
+- Font weights come **only** from the `--kms-*-weight` variables. Never write `500`, `600` or other literal weights.
+- Body text uses `--kms-text`, secondary text uses `--kms-text-muted`. Brand colors are for surfaces, accents and decoration, not for running text (except on a dark section, where text is white).
+
+### 13. Use the DS container
+The inner wrapper snaps to the native KMS section widths (see "Layout — DS container" below). Never use `max-width` + `clamp()` padding. Full-bleed backgrounds go on the outer `.kms-[prefix]` element; content sits in `.[prefix]-inner`.
+
+### 14. Optional theme sync
+You may add the small inline `<script>` from the starter template. It reads the live KMS theme and copies it onto the `--kms-*` variables. It must do nothing when `GLOBAL_KMS` is missing, and the component must look right without it, because KMS may strip scripts.
 
 ---
 
@@ -91,48 +123,77 @@ All visual properties go in the `<style>` block. The root `<div>` may only carry
 
 Master these and use them by default. Deviate only when the user's request explicitly calls for something different.
 
-### Typography
+### Typography — inherit from KMS
 
-**Homepage editorial style** (Compass Academy / homepage components):
+No fonts are loaded. The font comes from the KMS theme on `<body>`; sizes, weights, line heights and text colors come from these tokens on the root (defaults = current KMS theme, verified on KMS 5.192):
+
 ```css
-/* Headline — large serif */
-font-family: 'Cormorant Garamond', Georgia, serif;
-font-size: clamp(34px, 4.2vw, 58px);
-font-weight: 400;
-line-height: 1.1;
-letter-spacing: -0.01em;
+.kms-[prefix] {
+  --kms-h1-size: 3rem;        --kms-h1-weight: 700;    --kms-h1-lh: 1.0417;  /* hero title */
+  --kms-h3-size: 1.5rem;      --kms-h3-weight: 700;    --kms-h3-lh: 1.084;   /* section title ("Recently Added") */
+  --kms-h5-size: 1.15rem;     --kms-h5-weight: 700;    --kms-h5-lh: 1.11;    /* card title */
+  --kms-body-size: 1rem;      --kms-body-weight: 400;  --kms-body-lh: 1.3125; /* description */
+  --kms-body2-size: 0.875rem; --kms-body2-weight: 400; --kms-body2-lh: 1.286; /* small text, chips, meta */
+  --kms-btn-size: 0.875rem;   --kms-btn-weight: 700;                          /* buttons, "See All" links */
+  --kms-text: #333333;        --kms-text-muted: #707070;
+  --kms-primary: #242424;     --kms-primary-dark: #0a0a0a; --kms-on-primary: #ffffff;
+  --kms-radius: 4px;
 
-/* Italic accent in headline — wrap in <em> */
-font-style: italic;
-color: #5a8a7a;  /* teal on light bg */
-color: rgba(255,255,255,0.7);  /* on dark bg */
+  font-family: inherit;
+  font-size: var(--kms-body-size);
+  font-weight: var(--kms-body-weight);
+  line-height: var(--kms-body-lh);
+  color: var(--kms-text);
+}
+.kms-[prefix] :is(h1,h2,h3,h4,h5,h6,button,input,select,textarea) { font-family: inherit; }
 
-/* Body / UI text */
-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-
-/* Eyebrow */
-font-size: 10px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase;
-
-/* Description */
-font-size: clamp(13px, 1.4vw, 15px); font-weight: 300; line-height: 1.72;
+/* ── Type roles ── */
+.kms-[prefix] .[prefix]-title {
+  font-size: var(--kms-h3-size);
+  font-weight: var(--kms-h3-weight);
+  line-height: var(--kms-h3-lh);
+  color: var(--kms-text);
+}
+.kms-[prefix] .[prefix]-description {
+  font-size: var(--kms-body-size);
+  font-weight: var(--kms-body-weight);
+  line-height: var(--kms-body-lh);
+  color: var(--kms-text-muted);
+}
+.kms-[prefix] .[prefix]-card-title {
+  font-size: var(--kms-h5-size);
+  font-weight: var(--kms-h5-weight);
+  line-height: var(--kms-h5-lh);
+}
+.kms-[prefix] .[prefix]-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--kms-radius);
+  background: var(--kms-primary);
+  color: var(--kms-on-primary);
+  font-size: var(--kms-btn-size);
+  font-weight: var(--kms-btn-weight);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .2s ease;
+}
+.kms-[prefix] .[prefix]-btn:hover { background: var(--kms-primary-dark); }
+.kms-[prefix] .[prefix]-btn:focus-visible { outline: 2px solid #006EFA; outline-offset: 2px; }
+.kms-[prefix] .[prefix]-link {
+  font-size: var(--kms-btn-size);
+  font-weight: var(--kms-btn-weight);
+  color: var(--kms-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.kms-[prefix] .[prefix]-link:focus-visible { outline: 2px solid #006EFA; outline-offset: 2px; }
 ```
 
-**Product UI style** (enterprise / app components — uses the KDS):
-```css
-font-family: 'Lato', sans-serif;
-/* Headings: H1 32px / H2 24px / H3 20px / H4 16px / H5 14px */
-/* Body: Large 16px / Small 14px */
-/* Line heights: headings 1.25 / body 1.5 */
-```
-
-Load the right fonts for the style being used:
-```html
-<!-- Homepage editorial -->
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-
-<!-- Product UI -->
-<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
-```
+For small text (chips, eyebrows, meta lines) use the `--kms-body2-*` tokens. For a hero title, give `[prefix]-title` the `--kms-h1-*` tokens instead of h3. Responsive size changes scale from the token (e.g. `calc(var(--kms-h3-size) * 0.9)`), never a fixed px value.
 
 ---
 
@@ -195,11 +256,10 @@ Load the right fonts for the style being used:
 ```
 
 **Homepage text rules:**
-- Light section body text: `#555`
-- Light section eyebrow / accent: `#5a6a78`
-- Dark section body: `rgba(255,255,255,0.68)`
-- Dark section eyebrow: `rgba(255,255,255,0.6)`
-- All link hover: `#4a6375`
+- Light section body text: `var(--kms-text)`; secondary text: `var(--kms-text-muted)`
+- Dark section body: `rgba(255,255,255,0.85)`
+- Dark section eyebrow / secondary: `rgba(255,255,255,0.7)`
+- The palettes above are for surfaces, accents and decoration; text colors on light sections always come from the `--kms-*` tokens.
 
 ---
 
@@ -207,12 +267,17 @@ Load the right fonts for the style being used:
 Always use multiples of 4:
 `4 / 8 / 12 / 16 / 20 / 24 / 32 / 40 / 48 / 56 / 64 / 72 / 80px`
 
-Inner content wrapper:
+### Layout — DS container
+The inner wrapper snaps to the same fixed widths as native KMS sections, so edges line up. Never use `clamp()` side padding or a `max-width: 1280px` wrapper:
 ```css
-max-width: 1280px;
-margin: 0 auto;
-padding: 0 clamp(20px, 5vw, 64px);
+.kms-[prefix] .[prefix]-inner { margin: 0 1rem; }                                                  /* XS: 16px sides */
+@media (min-width: 600px)  { .kms-[prefix] .[prefix]-inner { margin: 0 1.5rem; } }               /* SM: 24px sides */
+@media (min-width: 960px)  { .kms-[prefix] .[prefix]-inner { width: 960px; margin: 0 auto; } }   /* MD */
+@media (min-width: 1280px) { .kms-[prefix] .[prefix]-inner { width: 1200px; } }                  /* LG */
+@media (min-width: 1600px) { .kms-[prefix] .[prefix]-inner { width: 1320px; } }                  /* XL */
 ```
+- Full-bleed backgrounds go on the outer `.kms-[prefix]`; content sits in `.[prefix]-inner`.
+- These `min-width` container rules sit next to the required `max-width` layout breakpoints (rule 7) and do not replace them.
 
 Section vertical padding:
 - Standard: `64px 0 72px`
@@ -251,26 +316,22 @@ box-shadow: 0 28px 72px rgba(0,0,0,0.58), 0 8px 24px rgba(0,0,0,0.32);
 ---
 
 ### KDS breakpoints
-| Name | Value | Grid columns |
-|---|---|---|
-| XS | < 600px | 4 col |
-| SM | 600px | 8 col |
-| MD | 960px | 12 col |
-| LG | 1280px | 12 col |
-| XL | 1600px | 12 col |
+| Name | Value | Grid columns | Inner wrapper width |
+|---|---|---|---|
+| XS | < 600px | 4 col | fluid, 16px side margins |
+| SM | 600px | 8 col | fluid, 24px side margins |
+| MD | 960px | 12 col | 960px, centred |
+| LG | 1280px | 12 col | 1200px, centred |
+| XL | 1600px | 12 col | 1320px, centred |
 
 ---
 
 ### KDS component patterns (use when building UI-style components)
 
-**Buttons:**
+**Buttons:** the primary button is the `[prefix]-btn` role class (see "Typography — inherit from KMS"). Variants keep its size, weight and radius tokens and change only colors:
 ```css
-/* Primary */
-background: #006EFA; color: #fff; border-radius: 4px;
-padding: 8px 16px; font-size: 14px; font-weight: 700;
-
 /* Secondary */
-background: transparent; border: 1px solid #006EFA; color: #006EFA;
+background: transparent; border: 1px solid var(--kms-primary); color: var(--kms-primary);
 
 /* Danger */
 background: #CA1C2D; color: #fff;
@@ -282,7 +343,7 @@ border-radius: 100px;
 **Inputs:**
 ```css
 border: 1px solid #D9D9D9; border-radius: 4px;
-padding: 8px 12px; font-size: 14px; color: #333333;
+padding: 8px 12px; font-size: var(--kms-body2-size); color: var(--kms-text);
 /* Focus */
 border-color: #006EFA; outline: none;
 /* Error */
@@ -312,34 +373,32 @@ border-radius: 50%; object-fit: cover;
 **Tags / chips:**
 ```css
 border-radius: 100px; border: 1px solid #D9D9D9;
-padding: 4px 12px; font-size: 13px; color: #333333;
+padding: 4px 12px; font-size: var(--kms-body2-size); font-weight: var(--kms-body2-weight); color: var(--kms-text);
 ```
 
 ---
 
 ### Standard header block — use only when the request includes section-level text content
 ```html
-<div class="[prefix]-header">
+<header class="[prefix]-header">
   <div>
-    <div class="[prefix]-eyebrow">NN &mdash; Section Label</div>
-    <h2 class="[prefix]-headline">Plain text <em>italic part</em></h2>
-    <p class="[prefix]-desc">Supporting description.</p>
+    <h2 class="[prefix]-title" id="[prefix]-title">Section title</h2>
+    <p class="[prefix]-description">Supporting description.</p>
   </div>
-  <a href="#" class="[prefix]-link">
-    Link text
-    <svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  </a>
-</div>
+  <a href="#" class="[prefix]-link">See all [items]</a>
+</header>
 ```
 ```css
-.[prefix]-header {
+.kms-[prefix] .[prefix]-header {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: end;
   gap: 24px;
-  margin-bottom: 40px;
+  margin-bottom: 24px;
 }
+.kms-[prefix] .[prefix]-header .[prefix]-description { margin-top: 8px; }
 ```
+Use `[prefix]-btn` instead of `[prefix]-link` when the action should look like a button. Drop the description when the request gives only a title.
 
 **Only include this block if the user's request mentions a title, headline, description, eyebrow, or header. If the request is purely visual (images, cards, media) with no mention of text content — skip the header entirely. Do not add it by default.**
 
@@ -510,7 +569,147 @@ Tested combinations that pass:
 
 ---
 
+## KMS typography and layout — why these rules exist
+
+Verified on a live KMS 5.192 template page. Keep these rules when editing this skill.
+
+- **KMS classes can't be reused.** Names like `MuiTypography-h3` or `kaltura-ds-button_*` have no CSS attached. The real styles sit on hashed classes (`kltr-host-xxxx`) that change with every KMS build, and KMS exposes no CSS variables for typography. So components carry their own `--kms-*` tokens, with defaults copied from the current theme.
+- **The theme font lives on `<body>`.** HTML-only components render in the normal page DOM (no shadow DOM, no iframe), so `font-family: inherit` picks it up. A hard-coded font would break the match as soon as a customer changes their theme.
+- **A legacy stylesheet forces Lato.** KMS still loads `body h1..h6, body button, body input, body select, body textarea { font-family: "Lato" }`. Native DS components override it; custom HTML doesn't. Without the `:is(h1…textarea) { font-family: inherit; }` reset, headings and buttons fall back to Lato.
+- **`font:` shorthand + `inherit` fails silently.** `inherit` isn't allowed as part of the shorthand, so the browser drops the whole declaration and the element keeps the legacy font and size.
+- **The full theme is readable at runtime** from `window.GLOBAL_KMS.helpers.themes[light|dark]` (typography, palette, shape). The optional theme-sync script uses it so a customized theme carries through; the static defaults keep things right when scripts are stripped.
+- **Native sections snap to fixed widths**, not a fluid max-width: 16px side margins below 600px, 24px from 600px, then 960px (≥960px), 1200px (≥1280px) and 1320px (≥1600px), centered. The DS container rules copy this so edges line up.
+
+---
+
+## Starter template
+
+Start every component from this skeleton, then design inside it. Replace `[prefix]` everywhere.
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[Component name]</title>
+<style>
+/* [Configuration guide box — rule 5] */
+
+/* ── Reset ── */
+.kms-[prefix] *, .kms-[prefix] *::before, .kms-[prefix] *::after {
+  box-sizing: border-box; margin: 0; padding: 0;
+}
+.kms-[prefix] :is(h1,h2,h3,h4,h5,h6,button,input,select,textarea) { font-family: inherit; }
+
+/* ── Tokens ── */
+.kms-[prefix] {
+  /* [the --kms-* tokens from "Typography — inherit from KMS"] */
+  /* [component tokens: --[prefix]-page, --[prefix]-card, …] */
+
+  display: block;
+  width: 100%;
+  font-family: inherit;
+  font-size: var(--kms-body-size);
+  font-weight: var(--kms-body-weight);
+  line-height: var(--kms-body-lh);
+  color: var(--kms-text);
+  padding: 64px 0 72px;
+  overflow-x: clip;
+}
+
+/* ── Inner wrapper: DS container ── */
+.kms-[prefix] .[prefix]-inner { margin: 0 1rem; }
+@media (min-width: 600px)  { .kms-[prefix] .[prefix]-inner { margin: 0 1.5rem; } }
+@media (min-width: 960px)  { .kms-[prefix] .[prefix]-inner { width: 960px; margin: 0 auto; } }
+@media (min-width: 1280px) { .kms-[prefix] .[prefix]-inner { width: 1200px; } }
+@media (min-width: 1600px) { .kms-[prefix] .[prefix]-inner { width: 1320px; } }
+
+/* ── Type roles ── */
+/* [[prefix]-title, -description, -card-title, -btn, -link from "Typography — inherit from KMS"] */
+
+/* ── [Component sections] ── */
+
+@media (max-width: 960px)  { }
+@media (max-width: 600px)  { }
+@media (max-width: 480px)  { }
+@media (hover: none)       { }
+@media (prefers-reduced-motion: reduce) {
+  .kms-[prefix] * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="kms-ds-homepage-component kms-[prefix]">
+  <section class="[prefix]-inner" aria-labelledby="[prefix]-title">
+
+    <!-- Header -->
+    <header class="[prefix]-header">
+      <h2 class="[prefix]-title" id="[prefix]-title">Section title</h2>
+    </header>
+
+    <!-- [Content] -->
+
+  </section>
+</div>
+
+<script>
+/* Optional theme sync: copies the live KMS theme onto the --kms-* tokens. Safe to remove. */
+(function () {
+  try {
+    var h = window.GLOBAL_KMS && window.GLOBAL_KMS.helpers;
+    var themes = h && h.themes;
+    if (!themes) return;
+    var t = themes[h.browserTheme] || themes.light;
+    if (!t) return;
+    var ty = t.typography || {}, p = t.palette || {}, s = t.shape || {};
+    var px = function (v) { return typeof v === 'number' ? v + 'px' : v; };
+    var roles = [['h1', ty.heading1], ['h3', ty.heading3], ['h5', ty.heading5],
+                 ['body', ty.body1], ['body2', ty.body2], ['btn', ty.buttonLabel1]];
+    document.querySelectorAll('.kms-[prefix]').forEach(function (el) {
+      var set = function (k, v) { if (v !== undefined && v !== null && v !== '') el.style.setProperty(k, String(v)); };
+      roles.forEach(function (r) {
+        if (!r[1]) return;
+        set('--kms-' + r[0] + '-size', px(r[1].fontSize));
+        set('--kms-' + r[0] + '-weight', r[1].fontWeight);
+        if (r[0] !== 'btn') set('--kms-' + r[0] + '-lh', r[1].lineHeight);
+      });
+      set('--kms-text', p.tone1);
+      set('--kms-text-muted', p.tone2);
+      if (p.primary) {
+        set('--kms-primary', p.primary.main);
+        set('--kms-primary-dark', p.primary.dark);
+        set('--kms-on-primary', p.primary.contrastText);
+      }
+      set('--kms-radius', px(s.roundness1));
+    });
+  } catch (e) { /* keep the static defaults */ }
+})();
+</script>
+
+</body>
+</html>
+```
+
+---
+
+## Self-check before returning a component
+
+1. Search the output and fix every hit:
+   - `Lato`, or any `font-family:` with a named font (only `inherit` is allowed)
+   - `@import`, `@font-face`, `fonts.googleapis`
+   - the `font:` shorthand
+   - `max-width: 1280px`, or `clamp(` padding on the inner wrapper
+   - `font-weight: 500` / `600` or any literal weight (weights come only from `--kms-*-weight`)
+2. Confirm the Lato reset rule (rule 10) and the five DS container rules (rule 13) are present.
+3. Confirm the section title uses `[prefix]-title` with the h3 tokens.
+4. If you can open the page in a browser on a KMS page, compare the component's title with the native "Recently Added" title: computed font-family, size and weight should be identical, and the inner wrapper's left and right edges should match the native section's.
+
+---
+
 ## Output
 
 1. Write the complete file to the correct path
-2. Report back: file name, prefix used, and a one-line summary of what it renders
+2. Run the self-check above and fix anything it finds
+3. Report back: file name, prefix used, a one-line summary of what it renders, and whether the browser comparison (self-check step 4) was done
